@@ -83,16 +83,13 @@ I focused on building a **real, production-style ETL analytics pipeline** rather
 📍 Insight severity cards  
 📍 PDF Report final page with AI summary  
 
-*(Images to be added here)*
-
 ---
 
 ## 7. How to Run
 
 ```bash
 # 1. Clone Repository
-git clone https://github.com/username/campaign-copilot.git
-cd campaign-copilot
+git clone https://github.com/NIKUNJMALTARE/GTHackathon
 
 # 2. Install dependencies
 pip install -r requirements.txt
