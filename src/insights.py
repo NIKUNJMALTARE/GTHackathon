@@ -1,5 +1,4 @@
 from typing import List, Dict, Any
-
 import pandas as pd
 
 
@@ -21,7 +20,6 @@ def build_insight_cards(
 
     by_campaign = grouped_metrics["by_campaign"]
     if not by_campaign.empty:
-        # Top ROI campaign
         top_roi = by_campaign.sort_values("ROI", ascending=False).iloc[0]
         cards.append(
             {
@@ -34,7 +32,6 @@ def build_insight_cards(
             }
         )
 
-        # Worst ROI campaign
         worst_roi = by_campaign.sort_values("ROI", ascending=True).iloc[0]
         acq = worst_roi["Acquisition_Cost"]
         acq_str = "N/A" if pd.isna(acq) else f"{acq:.2f}"
@@ -50,8 +47,6 @@ def build_insight_cards(
             }
         )
 
-
-        # High engagement but low conversion
         high_engagement = by_campaign.sort_values(
             "Engagement_Score", ascending=False
         ).head(5)
@@ -68,8 +63,6 @@ def build_insight_cards(
                     }
                 )
                 break
-
-    # Anomaly summary card
     if anomalies:
         spikes = [a for a in anomalies if a["type"] == "spike"]
         drops = [a for a in anomalies if a["type"] == "drop"]
@@ -84,7 +77,6 @@ def build_insight_cards(
             }
         )
 
-    # Global CTR / ROI highlight
     cards.append(
         {
             "title": "Overall Performance Snapshot",

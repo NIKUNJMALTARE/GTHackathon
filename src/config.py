@@ -20,6 +20,5 @@ REQUIRED_COLUMNS = [
     "Language", "Clicks", "Impressions", "Engagement_Score", "Customer_Segment", "Date"
 ]
 
-# Gemini config
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-GEMINI_MODEL_NAME = "models/text-bison-001"
+GEMINI_MODEL_NAME = "models/gemini-2.5-pro"

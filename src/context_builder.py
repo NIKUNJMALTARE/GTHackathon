@@ -1,5 +1,4 @@
 from typing import Dict, Any, List
-
 import pandas as pd
 
 
@@ -40,7 +39,7 @@ def build_context(
             ["Location", "ROI", "CTR", "Conversion_Rate"],
         ),
         "insight_cards": insight_cards,
-        "anomalies": anomalies[:20],  # limit to avoid overly long prompts
+        "anomalies": anomalies[:20],  
     }
 
     return context

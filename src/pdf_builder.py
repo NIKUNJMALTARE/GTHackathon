@@ -2,7 +2,6 @@ from pathlib import Path
 from typing import Dict, List, Any
 import math
 
-
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import cm
 from reportlab.lib import colors
@@ -13,10 +12,18 @@ from reportlab.platypus import (
     Image,
     Table,
     TableStyle,
+    PageBreak,
 )
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
 from src.config import REPORTS_DIR
+
+
+def _safe_number(val) -> str:
+    """Format numbers safely, avoid showing 'nan'."""
+    if isinstance(val, float) and math.isnan(val):
+        return "N/A"
+    return f"{val:.2f}" if isinstance(val, float) else str(val)
 
 
 def build_report(
@@ -27,7 +34,7 @@ def build_report(
     output_filename: str = "report.pdf",
 ) -> Path:
     """
-    Build a PDF report using ReportLab.
+    Build a symmetric, nicely structured PDF report using ReportLab.
     """
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     output_path = REPORTS_DIR / output_filename
@@ -35,68 +42,105 @@ def build_report(
     doc = SimpleDocTemplate(
         str(output_path),
         pagesize=A4,
-        rightMargin=2 * cm,
-        leftMargin=2 * cm,
-        topMargin=2 * cm,
-        bottomMargin=2 * cm,
+        rightMargin=1.5 * cm,
+        leftMargin=1.5 * cm,
+        topMargin=1.5 * cm,
+        bottomMargin=1.5 * cm,
     )
 
     styles = getSampleStyleSheet()
-    title_style = styles["Title"]
-    heading_style = styles["Heading2"]
-    normal_style = styles["BodyText"]
-
-    # Slightly smaller body style for narrative
-    narrative_style = ParagraphStyle(
-        "Narrative",
-        parent=normal_style,
-        leading=14,
+    title_style = ParagraphStyle(
+        "TitleCenter",
+        parent=styles["Title"],
+        alignment=1,
+        spaceAfter=20,
     )
+    subtitle_style = ParagraphStyle(
+        "SubtitleCenter",
+        parent=styles["Heading2"],
+        alignment=1,
+        spaceAfter=10,
+    )
+    section_title_style = ParagraphStyle(
+        "SectionTitle",
+        parent=styles["Heading1"],
+        alignment=1,
+        spaceAfter=12,
+    )
+    h3_style = ParagraphStyle(
+        "H3",
+        parent=styles["Heading3"],
+        spaceAfter=6,
+    )
+    normal = styles["BodyText"]
 
     story: List[Any] = []
-
-    # Title
-    story.append(Paragraph("Campaign CoPilot – Automated Insight Report", title_style))
-    story.append(Spacer(1, 0.5 * cm))
-
-    # Overview Heading
-    story.append(Paragraph("Overview", heading_style))
-    story.append(Spacer(1, 0.2 * cm))
-
-    # KPI Table
-    avg_acq = global_kpis["avg_acquisition_cost"]
-    avg_acq_str = "N/A" if (isinstance(avg_acq, float) and math.isnan(avg_acq)) else f"{avg_acq:.2f}"
-
-    kpi_data = [
-        ["Metric", "Value"],
-        ["Total Impressions", f"{global_kpis['total_impressions']:,}"],
-        ["Total Clicks", f"{global_kpis['total_clicks']:,}"],
-        ["CTR", f"{global_kpis['ctr']*100.0:.2f}%"],
-        ["Avg ROI", f"{global_kpis['avg_roi']:.2f}"],
-        ["Avg Conversion Rate", f"{global_kpis['avg_conversion_rate']:.2f}"],
-        ["Avg Acquisition Cost", avg_acq_str],
+    story.append(Paragraph("Campaign CoPilot", title_style))
+    story.append(
+        Paragraph("Automated AI-Generated Marketing Performance Report", subtitle_style)
+    )
+    story.append(Spacer(1, 0.8 * cm))
+    highlights = [
+        f"Total Impressions: {global_kpis['total_impressions']:,}",
+        f"Total Clicks: {global_kpis['total_clicks']:,}",
+        f"CTR: {global_kpis['ctr']*100.0:.2f}%",
     ]
 
+    story.append(Paragraph("Key Highlights", section_title_style))
+    story.append(Spacer(1, 0.2 * cm))
 
-    kpi_table = Table(kpi_data, hAlign="LEFT")
+    for h in highlights:
+        story.append(Paragraph(h, normal))
+        story.append(Spacer(1, 0.1 * cm))
+
+    story.append(Spacer(1, 1.0 * cm))
+    story.append(PageBreak())
+    story.append(Paragraph("Performance KPI Dashboard", section_title_style))
+    story.append(Spacer(1, 0.4 * cm))
+
+    kpi_cards = [
+        ("Total Impressions", f"{global_kpis['total_impressions']:,}"),
+        ("Total Clicks", f"{global_kpis['total_clicks']:,}"),
+        ("CTR", f"{global_kpis['ctr']*100.0:.2f}%"),
+        ("Avg ROI", _safe_number(global_kpis["avg_roi"])),
+        ("Avg Conversion Rate", _safe_number(global_kpis["avg_conversion_rate"])),
+        ("Avg Acquisition Cost", _safe_number(global_kpis["avg_acquisition_cost"])),
+    ]
+
+    kpi_rows = []
+    row = []
+    for i, (label, value) in enumerate(kpi_cards, start=1):
+        cell_html = f"<b>{label}</b><br/>{value}"
+        row.append(Paragraph(cell_html, normal))
+        if i % 3 == 0:
+            kpi_rows.append(row)
+            row = []
+    if row:
+        while len(row) < 3:
+            row.append(Paragraph("", normal))
+        kpi_rows.append(row)
+
+    kpi_table = Table(
+        kpi_rows,
+        colWidths=[5.2 * cm, 5.2 * cm, 5.2 * cm],
+        hAlign="CENTER",
+    )
     kpi_table.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
-                ("TEXTCOLOR", (0, 0), (-1, 0), colors.black),
-                ("ALIGN", (0, 0), (-1, -1), "LEFT"),
-                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-                ("BOTTOMPADDING", (0, 0), (-1, 0), 6),
-                ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+                ("BOX", (0, 0), (-1, -1), 1, colors.grey),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                ("BACKGROUND", (0, 0), (-1, -1), colors.whitesmoke),
             ]
         )
     )
     story.append(kpi_table)
-    story.append(Spacer(1, 0.5 * cm))
+    story.append(Spacer(1, 0.8 * cm))
 
-    # Insight Cards
-    story.append(Paragraph("Insight Cards", heading_style))
-    story.append(Spacer(1, 0.2 * cm))
+    story.append(Paragraph("Insight Cards", section_title_style))
+    story.append(Spacer(1, 0.3 * cm))
 
     for card in insight_cards:
         sev = card.get("severity", "good")
@@ -111,10 +155,10 @@ def build_report(
             border = colors.HexColor("#C62828")
 
         box_data = [
-            [f"<b>{card['title']}</b>"],
-            [card["detail"]],
+            [Paragraph(f"<b>{card['title']}</b>", normal)],
+            [Paragraph(card["detail"], normal)],
         ]
-        box_table = Table(box_data, colWidths=[14 * cm])
+        box_table = Table(box_data, colWidths=[16 * cm])
         box_table.setStyle(
             TableStyle(
                 [
@@ -126,28 +170,57 @@ def build_report(
         )
         story.append(box_table)
         story.append(Spacer(1, 0.3 * cm))
-
-    # Charts
-    if chart_paths:
-        story.append(Spacer(1, 0.5 * cm))
-        story.append(Paragraph("Visuals", heading_style))
-        story.append(Spacer(1, 0.2 * cm))
-
-        for name, path in chart_paths.items():
-            story.append(
-                Paragraph(name.replace("_", " ").title(), styles["Heading3"])
-            )
-            story.append(Spacer(1, 0.1 * cm))
-            img = Image(str(path), width=14 * cm, height=8 * cm)
-            story.append(img)
-            story.append(Spacer(1, 0.4 * cm))
-
-    # Narrative
+    story.append(PageBreak())
+    story.append(Paragraph("Visual Performance Trends", section_title_style))
     story.append(Spacer(1, 0.5 * cm))
-    story.append(Paragraph("AI-Generated Narrative", heading_style))
-    story.append(Spacer(1, 0.2 * cm))
-    story.append(Paragraph(narrative.replace("\n", "<br/>"), narrative_style))
 
-    # Build PDF
+    chart_items = list(chart_paths.items())
+    chart_rows: List[List[Any]] = []
+    row: List[Any] = []
+
+    for i, (name, path) in enumerate(chart_items, start=1):
+        chart_title = Paragraph(name.replace("_", " ").title(), h3_style)
+        img = Image(str(path), width=8 * cm, height=5 * cm)
+        cell_flow = [chart_title, Spacer(1, 0.1 * cm), img]
+        row.append(cell_flow)
+        if i % 2 == 0:
+            chart_rows.append(row)
+            row = []
+    if row:
+        while len(row) < 2:
+            row.append([])
+        chart_rows.append(row)
+
+    chart_table = Table(
+        chart_rows,
+        colWidths=[8.5 * cm, 8.5 * cm],
+        hAlign="CENTER",
+    )
+    chart_table.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ]
+        )
+    )
+    story.append(chart_table)
+
+    story.append(PageBreak())
+    story.append(Paragraph("AI-Generated Narrative", section_title_style))
+    story.append(Spacer(1, 0.4 * cm))
+
+    narrative_style = ParagraphStyle(
+        "Narrative",
+        parent=normal,
+        leading=14,
+    )
+    story.append(Paragraph(narrative.replace("\n", "<br/>"), narrative_style))
+    story.append(Spacer(1, 1.0 * cm))
+
+    footer = Paragraph(
+        "<font size=9>Report generated automatically by Campaign CoPilot</font>", normal
+    )
+    story.append(footer)
+
     doc.build(story)
     return output_path

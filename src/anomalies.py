@@ -15,12 +15,11 @@ def detect_anomalies(df: pd.DataFrame) -> List[Dict[str, Any]]:
     if df.empty:
         return anomalies
 
-    # Aggregate daily clicks per campaign
     grouped = df.groupby(["Campaign_ID", "Date"])["Clicks"].sum().reset_index()
 
     for campaign_id, sub in grouped.groupby("Campaign_ID"):
         if len(sub) < 3:
-            continue  # not enough data points
+            continue  
 
         clicks = sub["Clicks"]
         mean = clicks.mean()

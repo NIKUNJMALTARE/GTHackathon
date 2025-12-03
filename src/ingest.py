@@ -1,8 +1,6 @@
 from pathlib import Path
 from typing import Union
-
 import pandas as pd
-
 from src.config import REQUIRED_COLUMNS
 
 
@@ -21,11 +19,9 @@ def load_data(csv_path: Union[str, Path]) -> pd.DataFrame:
     if missing:
         raise ValueError(f"Missing required columns in CSV: {missing}")
 
-    # Parse date
     df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
     df = df.dropna(subset=["Date"])
 
-    # Basic type casting for numeric fields
     numeric_cols = [
         "Conversion_Rate",
         "Acquisition_Cost",
@@ -39,6 +35,6 @@ def load_data(csv_path: Union[str, Path]) -> pd.DataFrame:
 
     df = df.dropna(subset=["Clicks", "Impressions"])
 
-    # Sort by date for time-based analyses
+    
     df = df.sort_values("Date").reset_index(drop=True)
     return df

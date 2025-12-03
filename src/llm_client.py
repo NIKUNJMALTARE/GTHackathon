@@ -1,8 +1,6 @@
 import json
 from typing import Dict, Any
-
 import google.generativeai as genai
-
 from src.config import GEMINI_API_KEY, GEMINI_MODEL_NAME
 
 
@@ -34,8 +32,6 @@ Using only the numbers and facts from this JSON:
 
 Return content in clean readable text, no markdown formatting.
 """
-
-    # Fallback mode if no key is set
     if not GEMINI_API_KEY:
         return (
             "Executive Summary (API key not set):\n"
